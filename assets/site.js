@@ -51,6 +51,7 @@
     $$('table.cal').forEach(function (t) { $$('[data-m]', t); Array.prototype.forEach.call(t.querySelectorAll('[data-m]'), function (c) { c.classList.toggle('now', +c.dataset.m === S.eq); }); });
     var cn = $('[data-cal-note]'); if (cn && S.south) cn.textContent = 'You are in the Southern Hemisphere, so the highlighted column shows where your plant is in its year right now (the calendar is shifted six months for you). Indoors, the real signal is growth: feed and water more when you see new leaves, and less when the plant rests.';
     else if (cn) cn.textContent = 'The highlighted column is where your plant is in its year right now. Indoors, the real signal is growth: feed and water more when you see new leaves, and less when the plant rests.';
+    $$('.nc').forEach(function (c) { var n = S.grow ? c.dataset.sum : c.dataset.win; var sm = c.querySelector('[data-nc]'); if (sm) sm.textContent = 'Check soil every ~' + n + ' days'; });
     w.FW_STATE = S;
   }
   paint();

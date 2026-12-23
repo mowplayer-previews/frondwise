@@ -218,3 +218,25 @@ section.quick li{display:flex;gap:10px;border:0;padding:0}section.quick li span{
 @media (max-width:760px){.livegrid{grid-template-columns:1fr 1fr 1fr;gap:8px}.tile{padding:10px}.tile b{font-size:21px}.tile small{font-size:11.5px}.toolstrip{grid-template-columns:1fr}.rings{grid-template-columns:repeat(4,1fr);gap:6px}.ring svg{width:50px;height:50px}.ring b{font-size:12.5px}section.quick ul{grid-template-columns:1fr}.today{padding:30px 0 36px}.match{padding:18px}}
 .phero-img .label{max-width:calc(100% - 28px)}.phero-img .credit{top:12px;bottom:auto;right:12px;left:auto}
 .tile small{display:block;line-height:1.35}
+/* hero v3.1: tighter, integrated */
+.today{padding:34px 0 38px}.today-in{align-items:stretch;gap:36px}
+.today-main{display:flex;flex-direction:column}
+.today h1{font-size:clamp(34px,4.2vw,54px)}.lede{margin:12px 0 20px}
+.nowrow{margin:18px 0 14px}.nowrow>.mono{color:#a9c0a8;display:block;margin-bottom:10px}
+.nowcards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:680px}
+.nc{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.06);border:1px solid rgba(207,238,106,.22);border-radius:14px;padding:8px;text-decoration:none;color:#eef3e6;transition:background .15s}
+.nc:hover{background:rgba(207,238,106,.14)}
+.nc img{width:52px;height:52px;border-radius:10px;object-fit:cover;flex:none}
+.nc b{display:block;font-size:14.5px;line-height:1.2}.nc small{display:block;color:var(--lime);font:500 11px var(--mono);letter-spacing:.03em;margin-top:3px}
+.locline{margin-top:auto}
+.match{display:flex;flex-direction:column}.mres{margin-top:auto;padding-top:14px}
+@media (max-width:760px){.nowcards{grid-template-columns:1fr}.nc img{width:44px;height:44px}}
+.locline{margin-top:6px}
+.tile{padding:12px 14px}.tile b{font-size:26px;white-space:nowrap}
+.match{padding:20px 22px}.match h2{font-size:24px;margin-bottom:2px}
+#match{display:grid;grid-template-columns:1fr 1fr;column-gap:14px;align-content:start}
+#match>.kicker,#match>h2,#match>.mres{grid-column:1/-1}
+.match fieldset{margin-top:12px}.match legend{font-size:13.5px;margin-bottom:6px}
+.match .seg span{padding:6px 10px;font-size:13px}
+.mres{margin-top:14px}.mres a{padding:6px 8px}.mres img{width:44px;height:44px}
+@media (max-width:760px){#match{grid-template-columns:1fr}}
