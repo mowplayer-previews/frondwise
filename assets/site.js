@@ -1,3 +1,109 @@
+/* ---- v3: live conditions, audio summaries, plant match ---- */
+(function () {
+  var d = document, w = window, $ = function (s) { return d.querySelector(s); }, $$ = function (s) { return Array.prototype.slice.call(d.querySelectorAll(s)); };
+  function ev(n, p) { try { w.gtag && w.gtag('event', n, p || {}); } catch (e) {} }
+  /* location: precise (stored) or estimated from the time zone */
+  var TZ = { 'America/New_York': 40.7, 'America/Chicago': 41.9, 'America/Denver': 39.7, 'America/Los_Angeles': 34.1, 'America/Phoenix': 33.4, 'America/Anchorage': 61.2, 'Pacific/Honolulu': 21.3, 'America/Toronto': 43.7, 'America/Vancouver': 49.3, 'America/Halifax': 44.6, 'America/Mexico_City': 19.4, 'America/Bogota': 4.7, 'America/Lima': -12.0, 'America/Santiago': -33.4, 'America/Argentina/Buenos_Aires': -34.6, 'America/Buenos_Aires': -34.6, 'America/Sao_Paulo': -23.5, 'America/Montevideo': -34.9, 'America/Caracas': 10.5, 'America/Asuncion': -25.3, 'America/La_Paz': -16.5, 'America/Guayaquil': -2.2, 'America/Panama': 9.0, 'America/Puerto_Rico': 18.4, 'Europe/London': 51.5, 'Europe/Dublin': 53.3, 'Europe/Paris': 48.9, 'Europe/Madrid': 40.4, 'Europe/Berlin': 52.5, 'Europe/Rome': 41.9, 'Europe/Amsterdam': 52.4, 'Europe/Brussels': 50.8, 'Europe/Zurich': 47.4, 'Europe/Vienna': 48.2, 'Europe/Stockholm': 59.3, 'Europe/Oslo': 59.9, 'Europe/Copenhagen': 55.7, 'Europe/Helsinki': 60.2, 'Europe/Lisbon': 38.7, 'Europe/Warsaw': 52.2, 'Europe/Prague': 50.1, 'Europe/Athens': 38.0, 'Europe/Istanbul': 41.0, 'Europe/Moscow': 55.8, 'Asia/Dubai': 25.2, 'Asia/Riyadh': 24.7, 'Asia/Jerusalem': 31.8, 'Asia/Kolkata': 28.6, 'Asia/Calcutta': 28.6, 'Asia/Singapore': 1.35, 'Asia/Kuala_Lumpur': 3.1, 'Asia/Tokyo': 35.7, 'Asia/Seoul': 37.6, 'Asia/Shanghai': 31.2, 'Asia/Hong_Kong': 22.3, 'Asia/Taipei': 25.0, 'Asia/Manila': 14.6, 'Asia/Jakarta': -6.2, 'Asia/Bangkok': 13.8, 'Asia/Ho_Chi_Minh': 10.8, 'Australia/Sydney': -33.9, 'Australia/Melbourne': -37.8, 'Australia/Brisbane': -27.5, 'Australia/Perth': -32.0, 'Australia/Adelaide': -34.9, 'Pacific/Auckland': -36.8, 'Africa/Johannesburg': -26.2, 'Africa/Lagos': 6.5, 'Africa/Cairo': 30.0, 'Africa/Nairobi': -1.3, 'Africa/Casablanca': 33.6 };
+  function loc() {
+    try { var s = JSON.parse(localStorage.getItem('fw_loc') || 'null'); if (s) return s; } catch (e) {}
+    var tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
+    var lat = TZ[tz];
+    if (lat == null) lat = /^Australia|^Pacific\/Auckland/.test(tz) ? -33 : /^America\/(Argentina|Santiago|Sao_Paulo|Montevideo)/.test(tz) ? -30 : 40;
+    var city = tz.split('/').pop().replace(/_/g, ' ');
+    return { lat: lat, place: city || 'your area', est: true };
+  }
+  function sun(lat, date) {
+    var start = Date.UTC(date.getFullYear(), 0, 0), n = Math.floor((date - start) / 864e5);
+    var dec = 23.44 * Math.sin(2 * Math.PI * (284 + n) / 365), r = Math.PI / 180;
+    var x = (Math.sin(-0.833 * r) - Math.sin(lat * r) * Math.sin(dec * r)) / (Math.cos(lat * r) * Math.cos(dec * r)); x = Math.max(-1, Math.min(1, x));
+    return { day: 2 * Math.acos(x) / r / 15, noon: Math.max(0, 90 - Math.abs(lat - dec)), dec: dec };
+  }
+  function state() {
+    var L = loc(), now = new Date(), s = sun(L.lat, now), t = sun(L.lat, new Date(now.getTime() + 7 * 864e5));
+    var south = L.lat < 0, m = now.getMonth(), eq = south ? (m + 6) % 12 : m; /* northern-equivalent month */
+    var season = ['Winter', 'Winter', 'Spring', 'Spring', 'Spring', 'Summer', 'Summer', 'Summer', 'Autumn', 'Autumn', 'Autumn', 'Winter'][eq];
+    if ((eq === 2 && now.getDate() < 20) || (eq === 5 && now.getDate() < 21)) season = eq === 2 ? 'Late winter' : 'Late spring';
+    var longer = t.day > s.day, tropic = Math.abs(L.lat) < 15;
+    var phase = tropic ? 'Steady growth' : s.day >= 12.5 ? 'Active growth' : s.day >= 11 ? (longer ? 'Waking up' : 'Slowing down') : 'Rest';
+    var grow = phase === 'Active growth' || phase === 'Steady growth' || phase === 'Waking up';
+    return { L: L, s: s, longer: longer, season: season, phase: phase, grow: grow, eq: eq, south: south };
+  }
+  function hm(h) { var H = Math.floor(h), M = Math.round((h - H) * 60); if (M === 60) { H++; M = 0; } return H + 'h ' + (M < 10 ? '0' : '') + M + 'm'; }
+  function set(k, v) { $$('[data-live="' + k + '"]').forEach(function (e) { e.textContent = v; }); }
+  function paint() {
+    var S = state(), L = S.L, now = new Date();
+    var place = L.est ? L.place : (L.place || 'your location');
+    set('dateline', now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }).toUpperCase() + ' · ' + place.toUpperCase());
+    set('headline', S.season + ' in ' + place + '. ' + (S.grow ? 'Your plants are growing.' : 'Your plants are resting.'));
+    set('lede', S.grow ? 'Long days mean thirsty, hungry plants: check soil more often, feed every two to four weeks and turn pots so growth stays even.' : 'Short days mean slow growth: stretch the time between waterings, pause fertilizer and move sun-lovers closer to the glass.');
+    set('daylight', hm(S.s.day)); set('daylight2', (S.longer ? 'getting longer' : 'getting shorter') + ' this week');
+    set('noon', Math.round(S.s.noon) + '°'); set('noon2', S.s.noon > 55 ? 'strong: watch south windows' : S.s.noon > 35 ? 'moderate sun' : 'low, weak winter sun');
+    set('phase', S.phase); set('phase2', S.grow ? 'water & feed on the growing rhythm' : 'water less, no fertilizer');
+    set('place', L.est ? place + ' (estimated from your time zone)' : 'precise location set');
+    var b = $('.brief .player');
+    if (b) b.setAttribute('data-listen', 'Here is your plant care brief for ' + now.toLocaleDateString('en-US', { month: 'long', day: 'numeric' }) + '. It is ' + S.season.toLowerCase() + ' where you are, with ' + hm(S.s.day).replace('h', ' hours').replace('m', ' minutes') + ' of daylight, and the days are getting ' + (S.longer ? 'longer' : 'shorter') + '. ' + (S.grow ? 'Your plants are in their growing phase. Check the soil of tropical foliage plants about once a week, feed every two to four weeks with a diluted fertilizer, and rotate pots a quarter turn so they grow evenly. Strong sun through south and west windows can scorch leaves, so pull sensitive plants a little back from the glass. Warm, dry air is when spider mites spread: look under the leaves once a week.' : 'Your plants are resting. Stretch the time between waterings, and only water once the soil has dried to the right depth. Pause fertilizer until growth returns. Move sun-loving plants closer to the window, keep everything away from radiators and cold drafts, and group humidity lovers together. Yellow lower leaves now usually mean too much water, not too little.') + ' That is your brief. Happy growing.');
+    /* plant page */
+    var pl = $('[data-plant-live]');
+    if (pl) {
+      var days = S.grow ? +pl.dataset.sum : +pl.dataset.win, nm = pl.dataset.name;
+      pl.querySelector('[data-now]').innerHTML = '<b>' + S.season + ' in ' + place + ' · ' + hm(S.s.day) + ' of daylight.</b> ' + (S.grow ? 'Your ' + nm.toLowerCase() + ' should be growing: check the soil about every <b>' + days + ' days</b> and feed every 2–4 weeks.' : 'Your ' + nm.toLowerCase() + ' is in its slow season: check the soil about every <b>' + days + ' days</b> and skip fertilizer until new growth starts.');
+    }
+    $$('table.cal').forEach(function (t) { $$('[data-m]', t); Array.prototype.forEach.call(t.querySelectorAll('[data-m]'), function (c) { c.classList.toggle('now', +c.dataset.m === S.eq); }); });
+    var cn = $('[data-cal-note]'); if (cn && S.south) cn.textContent = 'You are in the Southern Hemisphere, so the highlighted column shows where your plant is in its year right now (the calendar is shifted six months for you). Indoors, the real signal is growth: feed and water more when you see new leaves, and less when the plant rests.';
+    else if (cn) cn.textContent = 'The highlighted column is where your plant is in its year right now. Indoors, the real signal is growth: feed and water more when you see new leaves, and less when the plant rests.';
+    w.FW_STATE = S;
+  }
+  paint();
+  $$('[data-geo]').forEach(function (b) {
+    if (!navigator.geolocation) { b.hidden = true; return; }
+    b.addEventListener('click', function () {
+      b.textContent = 'Locating…';
+      navigator.geolocation.getCurrentPosition(function (p) { try { localStorage.setItem('fw_loc', JSON.stringify({ lat: Math.round(p.coords.latitude * 10) / 10, place: 'your location', est: false })); } catch (e) {} b.textContent = 'Location set'; paint(); ev('tool_use', { tool_name: 'precise_location' }); }, function () { b.textContent = 'Location unavailable'; }, { timeout: 8000, maximumAge: 864e5 });
+    });
+  });
+
+  /* audio summaries (browser speech) */
+  var syn = w.speechSynthesis, cur = null;
+  $$('.player').forEach(function (pl) {
+    if (!syn) { pl.hidden = true; return; }
+    var btn = pl.querySelector('.pbtn'), spd = pl.querySelector('.pspd'), bars = pl.querySelectorAll('.wave i'), rate = 1;
+    function stop() { syn.cancel(); pl.classList.remove('on'); cur = null; }
+    function prog(f) { var n = Math.round(f * bars.length); for (var i = 0; i < bars.length; i++) bars[i].classList.toggle('done', i < n); }
+    btn.addEventListener('click', function () {
+      if (cur === pl) { if (syn.paused) { syn.resume(); pl.classList.add('on'); } else { syn.pause(); pl.classList.remove('on'); } return; }
+      syn.cancel(); $$('.player.on').forEach(function (x) { x.classList.remove('on'); });
+      var txt = pl.getAttribute('data-listen'), u = new SpeechSynthesisUtterance(txt);
+      var vs = syn.getVoices().filter(function (v) { return /^en(-|_)/i.test(v.lang); });
+      var pick = vs.filter(function (v) { return /natural|google|samantha|aria|jenny|daniel/i.test(v.name); })[0] || vs[0]; if (pick) u.voice = pick;
+      u.lang = 'en-US'; u.rate = rate;
+      u.onboundary = function (e) { prog(e.charIndex / txt.length); };
+      u.onend = function () { prog(1); pl.classList.remove('on'); cur = null; setTimeout(function () { prog(0); }, 1500); };
+      cur = pl; pl.classList.add('on'); prog(0); syn.speak(u);
+      ev('audio_play', { page_type: 'listen', link_text: pl.querySelector('.mono').textContent });
+    });
+    spd.addEventListener('click', function () { rate = rate === 1 ? 1.25 : rate === 1.25 ? 1.5 : 1; spd.textContent = rate + '×'; if (cur === pl) { stop(); btn.click(); } });
+  });
+  w.addEventListener('pagehide', function () { syn && syn.cancel(); });
+
+  /* plant match */
+  var mf = $('#match');
+  if (mf && w.FW_MATCH) {
+    var run = function () {
+      var f = mf.elements, L = +f.l.value, P = f.p.value === '1', W = +f.w.value, Z = f.z.value;
+      var res = w.FW_MATCH.filter(function (p) { return !P || p.p; }).map(function (p) {
+        var sc = 0;
+        sc += p.l === L ? 4 : p.l < L ? 2.5 : -6;
+        sc += p.w === W ? 3 : Math.abs(p.w - W) === 1 ? 1 : -1;
+        if (W === 3 && p.c === 'challenging') sc -= 2; if (W === 1 && p.c !== 'easy') sc += .5;
+        sc += Z === 'hang' ? (p.h === 'trailing' ? 3 : -2) : Z === 'floor' ? (p.z === 'large' ? 3 : -1.5) : (p.z !== 'large' ? 2 : -2);
+        return { p: p, sc: sc };
+      }).sort(function (a, b) { return b.sc - a.sc; }).slice(0, 3);
+      $('#mres').innerHTML = '<span class="mono">YOUR TOP MATCHES</span>' + res.map(function (r, i) { var pct = Math.max(52, Math.min(98, Math.round(60 + r.sc * 3.6) - i * 2)); return '<a href="/plants/' + r.p.s + '"><img src="' + r.p.i + '" alt="' + r.p.n + '" width="56" height="56"><span><b>' + r.p.n + '</b><small>' + (r.p.p ? 'Pet-safe · ' : '') + ['', 'Low light OK', 'Medium light', 'Bright light'][r.p.l] + '</small></span><em class="mono">' + pct + '%</em></a>'; }).join('');
+    };
+    mf.addEventListener('change', function () { run(); ev('tool_use', { tool_name: 'plant_match' }); }); run();
+  }
+})();
+
 /* Frondwise app scripts */
 (function () {
   var d = document, w = window, $ = function (s, r) { return (r || d).querySelector(s); }, $$ = function (s, r) { return Array.prototype.slice.call((r || d).querySelectorAll(s)); };
@@ -118,7 +224,7 @@
   var ml = $('#mylist');
   if (ml && w.FW_MY) {
     var day = 864e5, today = new Date(new Date().toISOString().slice(0, 10));
-    var interval = function (s) { var m = new Date().getMonth(); var p = w.FW_MY[s]; return (m >= 10 || m <= 1) ? p.w : p.d; };
+    var interval = function (s) { var p = w.FW_MY[s], S = w.FW_STATE; return S ? (S.grow ? p.d : p.w) : p.d; };
     var paint = function () {
       var l = load();
       if (!l.length) { ml.innerHTML = '<div class="panel"><p>No plants yet. Add one above, or tap <b>Add to My Plants</b> on any plant page.</p></div>'; return; }
@@ -149,3 +255,4 @@
     paint();
   }
 })();
+
