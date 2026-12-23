@@ -1,7 +1,7 @@
 /* Frondwise — loads in the <head> of every page. Edit only this file to change tags site-wide. */
 window.FW_CONFIG = {
-  gtm: '',            /* Google tag ID for Analytics, e.g. GTM-XXXXXXX */
-  scripts: [          /* Mowplayer tags (mow.js + player), added when the site is created in MOW */
+  gtm: 'GTM-P3MJXHVB', /* Google tag (Analytics) */
+  scripts: [          /* Mowplayer tags are hardcoded in <head> of every page */
   ]
 };
 (function (c, w, d) {
